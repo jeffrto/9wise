@@ -8,6 +8,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   "img-src 'self' https: data:",
+  "manifest-src 'self'",
+  "worker-src 'self'",
   'connect-src https://readwise.io https://openlibrary.org',
   "base-uri 'none'",
   "form-action 'none'",

@@ -107,6 +107,33 @@ async function connect(token = 'good-token') {
 }
 
 describe('ui', () => {
+  it('opens a file shared from Android, after connecting if needed', async () => {
+    await app.openShared(async () => new File([fixture(FILE)], FILE));
+    flushSync();
+    await see(`Then ${FILE} opens right away`);
+
+    await connect();
+    await see('Which book is this?');
+    expect(app.fileName).toBe(FILE);
+
+    click('Continue');
+    await see('What changes in Readwise');
+  });
+
+  it('opens a shared file directly when already connected', async () => {
+    await connect();
+    await see('Add your highlights');
+    await app.openShared(async () => new File([fixture(FILE)], FILE));
+    await see('Which book is this?');
+  });
+
+  it('ignores an empty share', async () => {
+    await connect();
+    await see('Add your highlights');
+    await app.openShared(async () => null);
+    expect(text()).toContain('Add your highlights');
+  });
+
   it('syncs a file to a book already in Readwise', async () => {
     expect(text()).toContain('Readwise access token');
     await connect();

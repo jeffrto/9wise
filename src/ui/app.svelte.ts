@@ -9,6 +9,7 @@ import { parseExport } from '../core/parser.ts';
 import { ReadwiseClient, ReadwiseError, type BookInfo, type ReadwiseBook } from '../core/readwise.ts';
 import { planSync, runSync, type SyncOutcome, type SyncProgress } from '../core/sync.ts';
 import type { ExistingHighlight, ParseResult } from '../core/types.ts';
+import { takeSharedFile } from './share.ts';
 import { getRememberedBook, getToken, rememberBook, setToken } from './storage.ts';
 
 export type Screen =
@@ -46,6 +47,8 @@ class App {
   tokenError = $state<string | null>(null);
   fileError = $state<{ name: string; message: string } | null>(null);
 
+  /** File shared from Android before a token was saved. */
+  pending = $state.raw<File | null>(null);
   fileName = $state('');
   parsed = $state.raw<ParseResult | null>(null);
   merge = $state(true);
@@ -167,6 +170,9 @@ class App {
       setToken(token);
       this.token = token;
       this.screen = 'upload';
+      const pending = this.pending;
+      this.pending = null;
+      if (pending) void this.loadFile(pending);
     } catch (err) {
       this.tokenError = isOffline(err)
         ? "Can't reach Readwise. Check your connection and try again."
@@ -179,6 +185,7 @@ class App {
   forgetToken() {
     setToken(null);
     this.token = null;
+    this.pending = null;
     this.tokenError = null;
     this.library = null;
     this.reset();
@@ -201,6 +208,13 @@ class App {
     this.suggestion = 'none';
     this.isbn = 'idle';
     this.screen = this.token ? 'upload' : 'connect';
+  }
+
+  async openShared(take: () => Promise<File | null> = takeSharedFile) {
+    const file = await take().catch(() => null);
+    if (!file) return;
+    if (this.token) await this.loadFile(file);
+    else this.pending = file;
   }
 
   async loadFile(file: File) {

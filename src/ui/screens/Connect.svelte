@@ -18,6 +18,9 @@
     app.connect(token);
   }}
 >
+  {#if app.pending}
+    <p class="small">Connect Readwise first. Then <strong>{app.pending.name}</strong> opens right away.</p>
+  {/if}
   <label class="field-label" for="token">Readwise access token</label>
   <input
     id="token"

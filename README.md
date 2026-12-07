@@ -13,6 +13,9 @@ Send your [ElevenReader](https://elevenreader.io) highlights to [Readwise](https
 
 Added more highlights to the same book later? Export again and sync the new file. Only what changed is sent.
 
+**On Android**, open 9wise in Chrome and choose **Add to home screen** (or **Install app**). Then export from
+ElevenReader and pick 9wise in the share sheet: the file opens straight in 9wise, no download needed.
+
 ## How it works
 
 ElevenReader's export has a few quirks. Before anything reaches Readwise, 9wise cleans the file:
