@@ -20,7 +20,7 @@
     "params": {
       "title": "title",
       "text": "text",
-      "files": [{ "name": "file", "accept": [".md", ".markdown", ".txt", "text/markdown", "text/plain", "text/*"] }]
+      "files": [{ "name": "file", "accept": [".md", ".markdown", ".txt", "text/*", "text/markdown", "text/x-markdown", "application/octet-stream"] }]
     }
   }
 }
