@@ -38,6 +38,8 @@ function books(): Record<string, RememberedBook> {
 /** Book chosen last time for a file title, keyed by the ElevenReader title. */
 export const getRememberedBook = (fileTitle: string): RememberedBook | null => books()[fileTitle] ?? null;
 
+export const forgetBooks = () => write(BOOKS_KEY, null);
+
 export function rememberBook(fileTitle: string, book: RememberedBook): void {
   write(BOOKS_KEY, JSON.stringify({ ...books(), [fileTitle]: book }));
 }

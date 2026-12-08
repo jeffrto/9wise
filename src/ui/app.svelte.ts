@@ -13,6 +13,7 @@ import { takeSharedFiles } from './share.ts';
 import {
   addToHistory,
   clearHistory,
+  forgetBooks,
   getHistory,
   getRememberedBook,
   getToken,
@@ -203,6 +204,13 @@ class App {
     this.library = null;
     this.reset();
     this.screen = 'connect';
+  }
+
+  /** "Forget token" button: also wipes what this browser knows about the user's books. */
+  signOut() {
+    forgetBooks();
+    this.clearHistory();
+    this.forgetToken();
   }
 
   reset() {

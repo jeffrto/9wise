@@ -85,7 +85,7 @@
 <footer>
   <span>Token saved in this browser</span>
   <span aria-hidden="true">·</span>
-  <button class="linkish" type="button" onclick={() => app.forgetToken()}>Forget token</button>
+  <button class="linkish" type="button" onclick={() => app.signOut()}>Forget token</button>
 </footer>
 
 <style>

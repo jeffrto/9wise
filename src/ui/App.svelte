@@ -44,7 +44,7 @@
         <div class="status">
           <span class="dot"></span>Readwise connected
           {#if wide}
-            <button class="linkish" type="button" onclick={() => app.forgetToken()}>Forget token</button>
+            <button class="linkish" type="button" onclick={() => app.signOut()}>Forget token</button>
           {/if}
         </div>
       {/if}

@@ -340,6 +340,26 @@ describe('ui', () => {
     expect(localStorage.getItem('9wise.history')).toBeNull();
   });
 
+  it('forgets the token, the history and the remembered books together', async () => {
+    await connect();
+    await see('Add your highlights');
+    chooseFile(FILE, fixture(FILE));
+    await see('Which book is this?');
+    click('Continue');
+    await see('What changes in Readwise');
+    click('Sync to Readwise');
+    await see('The Lighthouse Keeper is up to date');
+    click('Sync another file');
+    await see('Recent syncs');
+
+    click('Forget token');
+    await see('Readwise access token');
+    expect(localStorage.getItem('9wise.token')).toBeNull();
+    expect(localStorage.getItem('9wise.history')).toBeNull();
+    expect(localStorage.getItem('9wise.books')).toBeNull();
+    expect(app.history).toEqual([]);
+  });
+
   it('rejects a file without highlights', async () => {
     await connect();
     await see('Add your highlights');

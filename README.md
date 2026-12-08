@@ -51,7 +51,7 @@ download the clean file to check it yourself.
 
 - 9wise runs entirely in your browser. There is no server, no account and no analytics.
 - Your Readwise token is saved only in this browser (`localStorage`) and sent only to `readwise.io`.
-  **Forget token** removes it.
+  **Forget token** removes it, along with everything else 9wise saved in this browser.
 - Your highlights go straight from your browser to Readwise.
 - An EPUB you add is read only in your browser. It's never uploaded or saved.
 - The list of recent syncs (book, date, how many highlights) is kept only in this browser. **Clear** removes it.
