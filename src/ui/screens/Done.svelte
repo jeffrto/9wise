@@ -43,8 +43,15 @@
 
 <div class="spacer"></div>
 <div class="stack">
-  <a class="btn" href={app.readwiseUrl} target="_blank" rel="noopener">Open in Readwise<Icon name="external" size={16} /></a>
-  <button class="btn secondary" type="button" onclick={() => app.reset()}>Sync another file</button>
+  {#if app.queue.length}
+    <button class="btn" type="button" onclick={() => app.next()}>Next file ({app.position + 1} of {app.batch})</button>
+    <a class="btn secondary" href={app.readwiseUrl} target="_blank" rel="noopener">
+      Open in Readwise<Icon name="external" size={16} />
+    </a>
+  {:else}
+    <a class="btn" href={app.readwiseUrl} target="_blank" rel="noopener">Open in Readwise<Icon name="external" size={16} /></a>
+    <button class="btn secondary" type="button" onclick={() => app.reset()}>Sync another file</button>
+  {/if}
 </div>
 
 <style>

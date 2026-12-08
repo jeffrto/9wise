@@ -12,6 +12,7 @@ Send your [ElevenReader](https://elevenreader.io) highlights to [Readwise](https
    preview and press **Sync to Readwise**.
 
 Added more highlights to the same book later? Export again and sync the new file. Only what changed is sent.
+Several books at once? Drop all the files together: 9wise goes through them one by one.
 
 **On Android**, open 9wise in Chrome and choose **Add to home screen** (or **Install app**). Then export from
 ElevenReader and pick 9wise in the share sheet: the file opens straight in 9wise, no download needed.
@@ -53,6 +54,7 @@ download the clean file to check it yourself.
   **Forget token** removes it.
 - Your highlights go straight from your browser to Readwise.
 - An EPUB you add is read only in your browser. It's never uploaded or saved.
+- The list of recent syncs (book, date, how many highlights) is kept only in this browser. **Clear** removes it.
 - **Only for a book that isn't in your Readwise library yet**, 9wise sends its title (or the ISBN, if you search
   by ISBN) to [Open Library](https://openlibrary.org) to suggest the author and cover. No highlight text is
   sent, and you always confirm the author before syncing.

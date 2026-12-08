@@ -41,3 +41,36 @@ export const getRememberedBook = (fileTitle: string): RememberedBook | null => b
 export function rememberBook(fileTitle: string, book: RememberedBook): void {
   write(BOOKS_KEY, JSON.stringify({ ...books(), [fileTitle]: book }));
 }
+
+const HISTORY_KEY = '9wise.history';
+const HISTORY_LIMIT = 50;
+
+export interface SyncRecord {
+  /** ISO date */
+  date: string;
+  title: string;
+  fileName: string;
+  added: number;
+  extended: number;
+  notes: number;
+  deleted: number;
+  url: string | null;
+}
+
+/** Past syncs, newest first. */
+export function getHistory(): SyncRecord[] {
+  try {
+    const list = JSON.parse(read(HISTORY_KEY) ?? '[]');
+    return Array.isArray(list) ? (list as SyncRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addToHistory(record: SyncRecord): SyncRecord[] {
+  const list = [record, ...getHistory()].slice(0, HISTORY_LIMIT);
+  write(HISTORY_KEY, JSON.stringify(list));
+  return list;
+}
+
+export const clearHistory = () => write(HISTORY_KEY, null);

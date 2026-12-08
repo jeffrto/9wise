@@ -21,7 +21,11 @@
 {/if}
 <div class="spacer"></div>
 <div class="stack">
-  <button class="btn" type="button" onclick={() => app.reset()}>Sync another file</button>
+  {#if app.queue.length}
+    <button class="btn" type="button" onclick={() => app.next()}>Next file ({app.position + 1} of {app.batch})</button>
+  {:else}
+    <button class="btn" type="button" onclick={() => app.reset()}>Sync another file</button>
+  {/if}
   <a class="btn secondary" href={app.readwiseUrl} target="_blank" rel="noopener">
     Open in Readwise<Icon name="external" size={16} />
   </a>

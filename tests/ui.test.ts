@@ -40,8 +40,13 @@ const click = (label: string) => {
 const see = (snippet: string) => vi.waitFor(() => expect(text()).toContain(snippet));
 
 function chooseFile(name: string, content: string) {
+  chooseFiles([[name, content]]);
+}
+
+function chooseFiles(files: [string, string][]) {
   const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
-  Object.defineProperty(input, 'files', { value: [new File([content], name)], configurable: true });
+  const value = files.map(([name, content]) => new File([content], name));
+  Object.defineProperty(input, 'files', { value, configurable: true });
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
@@ -108,7 +113,7 @@ async function connect(token = 'good-token') {
 
 describe('ui', () => {
   it('opens a file shared from Android, after connecting if needed', async () => {
-    await app.openShared(async () => new File([fixture(FILE)], FILE));
+    await app.openShared(async () => [new File([fixture(FILE)], FILE)]);
     flushSync();
     await see(`Then ${FILE} opens right away`);
 
@@ -123,14 +128,14 @@ describe('ui', () => {
   it('opens a shared file directly when already connected', async () => {
     await connect();
     await see('Add your highlights');
-    await app.openShared(async () => new File([fixture(FILE)], FILE));
+    await app.openShared(async () => [new File([fixture(FILE)], FILE)]);
     await see('Which book is this?');
   });
 
   it('ignores an empty share', async () => {
     await connect();
     await see('Add your highlights');
-    await app.openShared(async () => null);
+    await app.openShared(async () => []);
     expect(text()).toContain('Add your highlights');
   });
 
@@ -298,6 +303,41 @@ describe('ui', () => {
     await see('What changes in Readwise');
     expect(text()).toContain('All original text is in the clean highlights');
     expect(text()).toContain('Ada Lane · synced before · from The Lighthouse Keeper - Bookmarks.md');
+  });
+
+  it('syncs several files one after another and keeps a history', async () => {
+    const OTHER = 'O Faroleiro - Bookmarks.md';
+    await connect();
+    await see('Add your highlights');
+    chooseFiles([
+      [FILE, fixture(FILE)],
+      ['notes.txt', 'just some notes'],
+      [OTHER, fixture(OTHER)],
+    ]);
+    await see('Which book is this?');
+    expect(text()).toContain('File 1 of 2');
+    expect(text()).toContain('Left out, no highlights found: notes.txt');
+
+    click('Continue');
+    await see('What changes in Readwise');
+    click('Sync to Readwise');
+    await see('The Lighthouse Keeper is up to date');
+
+    click('Next file (2 of 2)');
+    await see('File 2 of 2');
+    expect(app.fileName).toBe(OTHER);
+    click('Skip');
+    await see('Add your highlights');
+
+    expect(text()).toContain('Recent syncs');
+    expect(text()).toMatch(/The Lighthouse Keeper\s*\w+ \d+, \d{4} · 4 highlights added/);
+    expect(JSON.parse(localStorage.getItem('9wise.history')!)).toMatchObject([
+      { title: BOOK.title, fileName: FILE, added: 4, url: BOOK.highlights_url },
+    ]);
+
+    click('Clear');
+    expect(text()).not.toContain('Recent syncs');
+    expect(localStorage.getItem('9wise.history')).toBeNull();
   });
 
   it('rejects a file without highlights', async () => {

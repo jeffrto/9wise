@@ -1,29 +1,30 @@
 <script lang="ts">
   import { app } from '../app.svelte.ts';
   import Icon from '../Icon.svelte';
+  import History from './History.svelte';
 
   let input: HTMLInputElement;
   let dragging = $state(false);
+  const failed = $derived(app.rejected.length > 0);
 
   function pick(files: FileList | null | undefined) {
-    const file = files?.[0];
-    if (file) app.loadFile(file);
+    if (files?.length) app.loadFiles([...files]);
   }
 </script>
 
 <div class="stack" style="padding-top: 8px">
   <h1 class="title">Add your highlights</h1>
-  <p class="lead">Export a book's bookmarks from ElevenReader, then bring the file here.</p>
+  <p class="lead">Export a book's bookmarks from ElevenReader, then bring the file here. Several books at once work too.</p>
 </div>
 
-{#if app.fileError}
+{#if failed}
   <section class="alert" role="alert">
     <Icon name="warn" color="var(--danger)" />
     <div class="stack" style="gap: 6px">
       <div class="message-title">This isn't an ElevenReader export</div>
       <div>
-        No highlights found in <strong>{app.fileError.name}</strong>. In ElevenReader, export the book's bookmarks as
-        Markdown and try that file.
+        No highlights found in <strong>{app.rejected.join(', ')}</strong>. In ElevenReader, export the book's bookmarks
+        as Markdown and try that file.
       </div>
     </div>
   </section>
@@ -44,20 +45,21 @@
     pick(e.dataTransfer?.files);
   }}
 >
-  {#if !app.fileError}
+  {#if !failed}
     <div class="drop-icon"><Icon name="upload" size={26} color="var(--ink)" /></div>
   {/if}
   <div class="stack" style="gap: 4px">
-    <div style="font-size: 17px; font-weight: 600">Drop your .md file here</div>
-    {#if !app.fileError}<div class="small" style="font-size: 14px">Like “Meditations - Bookmarks.md”</div>{/if}
+    <div style="font-size: 17px; font-weight: 600">Drop your .md files here</div>
+    {#if !failed}<div class="small" style="font-size: 14px">Like “Meditations - Bookmarks.md”</div>{/if}
   </div>
   <button class="btn" type="button" onclick={() => input.click()}>
-    {app.fileError ? 'Choose another file' : 'Choose file'}
+    {failed ? 'Choose another file' : 'Choose files'}
   </button>
   <input
     bind:this={input}
     class="sr-only"
     type="file"
+    multiple
     accept=".md,.markdown,.txt,text/markdown,text/plain"
     tabindex="-1"
     onchange={(e) => {
@@ -67,7 +69,7 @@
   />
 </section>
 
-{#if !app.fileError}
+{#if !failed}
   <section class="card" style="padding: 16px 18px; gap: 8px">
     <h2 style="font-size: 15px; font-weight: 600">On Android? Skip the download.</h2>
     <p class="small" style="font-size: 14px; line-height: 1.5">
@@ -76,6 +78,8 @@
     </p>
   </section>
 {/if}
+
+<History />
 
 <div class="spacer"></div>
 <footer>

@@ -12,7 +12,16 @@
     <div class="name">{app.fileName}</div>
     <div class="small">{plural(app.parsed?.total ?? 0, 'block')} · {duration(length)} of audio</div>
   </div>
+  {#if app.batch > 1}
+    <div class="batch">
+      <span class="small">File {app.position} of {app.batch}</span>
+      <button class="linkish" type="button" onclick={() => app.next()}>Skip</button>
+    </div>
+  {/if}
 </div>
+{#if app.rejected.length}
+  <p class="small">Left out, no highlights found: {app.rejected.join(', ')}</p>
+{/if}
 
 <style>
   .file {
@@ -25,6 +34,14 @@
     border-radius: 12px;
   }
   .file :global(.icon) {
+    flex-shrink: 0;
+  }
+  .batch {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
     flex-shrink: 0;
   }
   .name {

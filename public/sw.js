@@ -13,17 +13,16 @@ self.addEventListener('fetch', (event) => {
 
 async function receiveShare(request) {
   const form = await request.formData();
-  let file = form.get('file');
-  if (!(file instanceof File) || !file.size) {
+  let files = form.getAll('file').filter((f) => f instanceof File && f.size);
+  if (!files.length) {
     const text = form.get('text');
     const title = String(form.get('title') || 'Shared');
-    file = typeof text === 'string' && text.trim() ? new File([text], `${title}.md`, { type: 'text/markdown' }) : null;
+    if (typeof text === 'string' && text.trim()) files = [new File([text], `${title}.md`, { type: 'text/markdown' })];
   }
   const cache = await caches.open(SHARE_CACHE);
-  if (file) {
-    await cache.put(SHARED, new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name) } }));
-  } else {
-    await cache.delete(SHARED);
+  for (let i = 0; await cache.delete(`${SHARED}/${i}`); i++);
+  for (const [i, file] of files.entries()) {
+    await cache.put(`${SHARED}/${i}`, new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name) } }));
   }
   return Response.redirect(new URL('./?share', self.registration.scope).href, 303);
 }

@@ -18,8 +18,11 @@
     app.connect(token);
   }}
 >
-  {#if app.pending}
-    <p class="small">Connect Readwise first. Then <strong>{app.pending.name}</strong> opens right away.</p>
+  {#if app.pending.length}
+    <p class="small">
+      Connect Readwise first. Then <strong>{app.pending.map((f) => f.name).join(', ')}</strong>
+      {app.pending.length === 1 ? 'opens' : 'open'} right away.
+    </p>
   {/if}
   <label class="field-label" for="token">Readwise access token</label>
   <input

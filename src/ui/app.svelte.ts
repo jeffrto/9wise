@@ -9,8 +9,16 @@ import { parseExport } from '../core/parser.ts';
 import { ReadwiseClient, ReadwiseError, type BookInfo, type ReadwiseBook } from '../core/readwise.ts';
 import { planSync, runSync, type SyncOutcome, type SyncProgress } from '../core/sync.ts';
 import type { ExistingHighlight, ParseResult } from '../core/types.ts';
-import { takeSharedFile } from './share.ts';
-import { getRememberedBook, getToken, rememberBook, setToken } from './storage.ts';
+import { takeSharedFiles } from './share.ts';
+import {
+  addToHistory,
+  clearHistory,
+  getHistory,
+  getRememberedBook,
+  getToken,
+  rememberBook,
+  setToken,
+} from './storage.ts';
 
 export type Screen =
   | 'connect'
@@ -45,10 +53,15 @@ class App {
   busy = $state(false);
   error = $state<string | null>(null);
   tokenError = $state<string | null>(null);
-  fileError = $state<{ name: string; message: string } | null>(null);
+  /** Files picked in the last batch that aren't ElevenReader exports. */
+  rejected = $state.raw<string[]>([]);
 
-  /** File shared from Android before a token was saved. */
-  pending = $state.raw<File | null>(null);
+  /** Files shared from Android before a token was saved. */
+  pending = $state.raw<File[]>([]);
+  /** Files waiting after the current one, and the size of the batch. */
+  queue = $state.raw<{ name: string; parsed: ParseResult }[]>([]);
+  batch = $state(0);
+  history = $state.raw(getHistory());
   fileName = $state('');
   parsed = $state.raw<ParseResult | null>(null);
   merge = $state(true);
@@ -171,8 +184,8 @@ class App {
       this.token = token;
       this.screen = 'upload';
       const pending = this.pending;
-      this.pending = null;
-      if (pending) void this.loadFile(pending);
+      this.pending = [];
+      if (pending.length) void this.loadFiles(pending);
     } catch (err) {
       this.tokenError = isOffline(err)
         ? "Can't reach Readwise. Check your connection and try again."
@@ -185,7 +198,7 @@ class App {
   forgetToken() {
     setToken(null);
     this.token = null;
-    this.pending = null;
+    this.pending = [];
     this.tokenError = null;
     this.library = null;
     this.reset();
@@ -193,6 +206,14 @@ class App {
   }
 
   reset() {
+    this.queue = [];
+    this.batch = 0;
+    this.rejected = [];
+    this.clearFile();
+    this.screen = this.token ? 'upload' : 'connect';
+  }
+
+  private clearFile() {
     this.parsed = null;
     this.fileName = '';
     this.merge = true;
@@ -203,32 +224,57 @@ class App {
     this.outcome = null;
     this.progress = null;
     this.error = null;
-    this.fileError = null;
     this.suggestions = null;
     this.suggestion = 'none';
     this.isbn = 'idle';
-    this.screen = this.token ? 'upload' : 'connect';
   }
 
-  async openShared(take: () => Promise<File | null> = takeSharedFile) {
-    const file = await take().catch(() => null);
-    if (!file) return;
-    if (this.token) await this.loadFile(file);
-    else this.pending = file;
+  async openShared(take: () => Promise<File[]> = takeSharedFiles) {
+    const files = await take().catch(() => []);
+    if (!files.length) return;
+    if (this.token) await this.loadFiles(files);
+    else this.pending = files;
   }
 
-  async loadFile(file: File) {
-    this.fileError = null;
-    const parsed = parseExport(await file.text(), file.name);
-    if (!parsed.blocks.length) {
-      this.fileError = { name: file.name, message: 'No highlights found' };
+  async loadFiles(files: File[]) {
+    const loaded: { name: string; parsed: ParseResult }[] = [];
+    const rejected: string[] = [];
+    for (const file of files) {
+      const parsed = parseExport(await file.text(), file.name);
+      if (parsed.blocks.length) loaded.push({ name: file.name, parsed });
+      else rejected.push(file.name);
+    }
+    if (!loaded.length) {
+      this.rejected = rejected;
       return;
     }
     this.reset();
+    this.rejected = rejected;
+    this.batch = loaded.length;
+    this.queue = loaded;
+    await this.next();
+  }
+
+  /** Position of the current file in the batch, from 1. */
+  get position(): number {
+    return this.batch - this.queue.length;
+  }
+
+  /** Moves to the next file of the batch, or back to upload when none is left. */
+  async next() {
+    const [file, ...rest] = this.queue;
+    if (!file) return this.reset();
+    this.clearFile();
+    this.queue = rest;
     this.fileName = file.name;
-    this.parsed = parsed;
+    this.parsed = file.parsed;
     this.screen = 'book';
     await this.loadLibrary();
+  }
+
+  clearHistory() {
+    clearHistory();
+    this.history = [];
   }
 
   async loadLibrary() {
@@ -391,6 +437,16 @@ class App {
             author: this.book.author ?? null,
           });
         }
+        this.history = addToHistory({
+          date: new Date().toISOString(),
+          title: this.book!.title,
+          fileName: this.fileName,
+          added: this.outcome.created,
+          extended: this.outcome.extended,
+          notes: this.outcome.notes,
+          deleted: this.outcome.deleted,
+          url: this.readwiseUrl,
+        });
         this.library = null;
         this.screen = 'done';
       },

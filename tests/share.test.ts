@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { takeSharedFile } from '../src/ui/share.ts';
+import { takeSharedFiles } from '../src/ui/share.ts';
 
 const SCOPE = 'https://example.github.io/9wise/';
 
@@ -57,10 +57,25 @@ describe('share target', () => {
     expect(res.status).toBe(303);
     expect(res.headers.get('location')).toBe(`${SCOPE}?share`);
 
-    const file = await takeSharedFile(caches as unknown as CacheStorage);
+    const [file, ...rest] = await takeSharedFiles(caches as unknown as CacheStorage);
+    expect(rest).toEqual([]);
     expect(file?.name).toBe('Café - Bookmarks.md');
     expect(await file?.text()).toBe('Title: x');
-    expect(await takeSharedFile(caches as unknown as CacheStorage)).toBeNull();
+    expect(await takeSharedFiles(caches as unknown as CacheStorage)).toEqual([]);
+  });
+
+  it('keeps several shared files and drops ones left from an earlier share', async () => {
+    const caches = new FakeCaches();
+    const fetch = loadWorker(caches);
+    const first = new FormData();
+    for (const name of ['a.md', 'b.md', 'c.md']) first.append('file', new File([name], name));
+    await fetch(share(first));
+    const second = new FormData();
+    for (const name of ['d.md', 'e.md']) second.append('file', new File([name], name));
+    await fetch(share(second));
+
+    const files = await takeSharedFiles(caches as unknown as CacheStorage);
+    expect(files.map((f) => f.name)).toEqual(['d.md', 'e.md']);
   });
 
   it('turns shared text into a file when no file comes', async () => {
@@ -70,7 +85,7 @@ describe('share target', () => {
     form.append('text', 'Title: x');
     await loadWorker(caches)(share(form));
 
-    const file = await takeSharedFile(caches as unknown as CacheStorage);
+    const [file] = await takeSharedFiles(caches as unknown as CacheStorage);
     expect(file?.name).toBe('Meditations - Bookmarks.md');
     expect(await file?.text()).toBe('Title: x');
   });
